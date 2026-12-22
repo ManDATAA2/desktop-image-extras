@@ -1,4 +1,9 @@
 name: appimage-support
 type: shell
 commands:
-  - apt-get install -y --no-remove libfuse2t64 fuse3
+  - >-
+    if dpkg-query -W -f='${Status}' libfuse2-compat 2>/dev/null | grep -qx 'install ok installed'; then
+    apt-get install -y --no-remove fuse3;
+    else
+    apt-get install -y --no-remove libfuse2t64 fuse3;
+    fi

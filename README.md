@@ -27,6 +27,6 @@ gh attestation verify oci://ghcr.io/vanilla-os/gnome:latest --owner Vanilla-OS
 - **ZRAM** uses ZSTD level 3 with a size based on half of the available RAM, capped at 8 GiB.
 - **TRIM** is enabled through the systemd `fstrim.timer`.
 - **Ananicy-Cpp** is built for the target architecture and runs as a system service using the pinned [CachyOS rules](https://github.com/CachyOS/ananicy-rules). Temporary build dependencies are cleaned up.
-- **AppImage support** includes the FUSE 2 runtime library and FUSE 3.
+- **AppImage support** uses FUSE 3 with the existing Vanilla OS FUSE 2 compatibility bridge when available, or the FUSE 2 runtime library otherwise.
 - **adw-gtk3** is installed as the default GTK 3 theme. First Setup preserves the theme for light and dark selections. A systemd timer installs the matching light and dark Flatpak theme extensions after boot.
 - **Multi-architecture builds** use separate AMD64 and ARM64 artifacts. The workflow selects a matching base image when available and falls back to `latest` if it supports both architectures.
