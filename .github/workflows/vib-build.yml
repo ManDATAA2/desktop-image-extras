@@ -37,20 +37,35 @@ jobs:
     runs-on: ${{ matrix.runner }}
     needs: verify-image
     permissions:
+      contents: read
       packages: write # Allow pushing images to GHCR
 
     steps:
     - uses: actions/checkout@v7
 
-    - name: Change tag in recipe.
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Select a multi-platform base image
       if: ${{ github.ref_type != 'tag' }}
+      env:
+        BASE_BRANCH: ${{ github.base_ref || github.ref_name }}
       run: |
-        if [ -n "${{ github.base_ref }}" ]; then
-          TAG="${{ github.base_ref }}"
-        else
-          TAG="${{ github.ref_name }}"
+        set -euo pipefail
+        has_both_architectures() {
+          docker buildx imagetools inspect --raw "ghcr.io/vanilla-os/core:$1" 2>/dev/null |
+            jq -e 'any(.manifests[]?; .platform.os == "linux" and .platform.architecture == "amd64") and any(.manifests[]?; .platform.os == "linux" and .platform.architecture == "arm64")' >/dev/null
+        }
+        TAG=latest
+        if [[ "$BASE_BRANCH" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] && has_both_architectures "$BASE_BRANCH"; then
+          TAG="$BASE_BRANCH"
         fi
-        sed "s/ghcr.io\/vanilla-os\/core:latest/ghcr.io\/vanilla-os\/core:$TAG/" -i recipe.yml
+        if ! has_both_architectures "$TAG"; then
+          echo "Base image $TAG does not provide both amd64 and arm64" >&2
+          exit 1
+        fi
+        echo "Using ghcr.io/vanilla-os/core:$TAG"
+        sed -i "s|ghcr.io/vanilla-os/core:latest|ghcr.io/vanilla-os/core:$TAG|g" recipe.yml
 
     - uses: vanilla-os/vib-gh-action@v1.1.0
       with:
@@ -58,9 +73,8 @@ jobs:
 
     - uses: actions/upload-artifact@v7
       with:
-        name: Containerfile
+        name: Containerfile-${{ matrix.arch }}
         path: Containerfile
-        overwrite: true
 
     - name: Generate image name
       run: |
@@ -74,9 +88,6 @@ jobs:
       with:
         images: ${{ env.IMAGE_URL }}
         labels: org.opencontainers.image.created={{commit_date 'YYYY-MM-DDTHH:mm:ss.SSS[Z]'}}
-
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v4
 
     - name: Login to GitHub Package Registry
       uses: docker/login-action@v4

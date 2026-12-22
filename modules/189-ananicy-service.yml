@@ -1,0 +1,15 @@
+name: ananicy-service
+type: shell
+commands:
+  - >-
+    printf '%s\n' 'check_freq=60' 'type_load=true' 'rule_load=true' 'apply_nice=true'
+    'apply_ionice=true' 'apply_sched=false' 'apply_latnice=false' 'apply_oom_score_adj=false'
+    'apply_cpuset=false' 'apply_cgroup=false' 'cgroup_load=false' 'cgroup_realtime_workaround=false'
+    'x3d_mode=auto' 'loglevel=info' > /etc/ananicy.d/ananicy.conf
+  - systemctl enable ananicy-cpp.service
+  - apt-mark showmanual | sort > /var/tmp/ananicy-image-build/manual-after
+  - >-
+    comm -13 /var/tmp/ananicy-image-build/manual-before /var/tmp/ananicy-image-build/manual-after |
+    grep -vx ananicy-cpp | xargs -r apt-mark auto
+  - apt-get autoremove -y
+  - rm -rf /var/tmp/ananicy-image-build

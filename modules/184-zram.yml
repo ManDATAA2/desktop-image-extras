@@ -1,0 +1,9 @@
+name: zram
+type: shell
+commands:
+  - mkdir -p /etc/systemd
+  - >-
+    printf '%s\n' '[zram0]' 'zram-size = min(ram / 2, 8192)' 'compression-algorithm = zstd(level=3)' 'swap-priority = 100' > /etc/systemd/zram-generator.conf
+  - >-
+    if [ -e /usr/lib/systemd/system/zramswap.service ] || [ -e /lib/systemd/system/zramswap.service ]; then
+    systemctl mask zramswap.service; fi

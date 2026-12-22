@@ -1,0 +1,13 @@
+name: ananicy-rules
+type: shell
+commands:
+  - git init /var/tmp/ananicy-image-build/rules
+  - >-
+    git -C /var/tmp/ananicy-image-build/rules fetch --depth 1 https://github.com/CachyOS/ananicy-rules.git a781d2c5d962c375ba189dec49f6e6633eaebc5a
+  - git -C /var/tmp/ananicy-image-build/rules checkout --detach FETCH_HEAD
+  - >-
+    test "$(git -C /var/tmp/ananicy-image-build/rules rev-parse HEAD)" = a781d2c5d962c375ba189dec49f6e6633eaebc5a
+  - mkdir -p /etc/ananicy.d
+  - >-
+    cp -a /var/tmp/ananicy-image-build/rules/00-default /var/tmp/ananicy-image-build/rules/00-types.types
+    /var/tmp/ananicy-image-build/rules/00-cgroups.cgroups /etc/ananicy.d/

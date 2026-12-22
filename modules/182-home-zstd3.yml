@@ -1,0 +1,9 @@
+name: home-zstd3
+type: shell
+commands:
+  - test -f /usr/libexec/home-zstd3/home-zstd3-check.py
+  - test -x /usr/libexec/home-zstd3/home-zstd3.sh
+  - test -f /usr/lib/systemd/user/home-zstd3.service
+  - test -f /usr/lib/systemd/user/home-zstd3.timer
+  - mkdir -p /usr/lib/systemd/user/timers.target.wants
+  - ln -sfn ../home-zstd3.timer /usr/lib/systemd/user/timers.target.wants/home-zstd3.timer

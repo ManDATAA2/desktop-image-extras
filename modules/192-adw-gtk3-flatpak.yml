@@ -1,0 +1,4 @@
+name: adw-gtk3-flatpak
+type: shell
+commands:
+  - systemctl enable adw-gtk3-flatpak.timer

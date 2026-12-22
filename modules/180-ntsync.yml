@@ -1,0 +1,5 @@
+name: ntsync
+type: shell
+commands:
+  - mkdir -p /etc/modules-load.d
+  - echo ntsync > /etc/modules-load.d/ntsync.conf

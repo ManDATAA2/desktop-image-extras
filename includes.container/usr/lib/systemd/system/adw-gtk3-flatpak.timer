@@ -1,0 +1,9 @@
+[Unit]
+Description=Install adw-gtk3 Flatpak themes after boot
+
+[Timer]
+OnBootSec=2min
+Unit=adw-gtk3-flatpak.service
+
+[Install]
+WantedBy=timers.target

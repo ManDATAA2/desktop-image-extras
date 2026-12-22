@@ -1,0 +1,4 @@
+name: trim
+type: shell
+commands:
+  - systemctl enable fstrim.timer

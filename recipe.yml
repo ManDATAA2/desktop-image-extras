@@ -89,6 +89,19 @@ stages:
       - modules/140-password.yml
       - modules/160-utilities.yml
       - modules/170-gnome-software-vso-plugin.yml
+      - modules/180-ntsync.yml
+      - modules/181-home-zstd3-packages.yml
+      - modules/182-home-zstd3.yml
+      - modules/183-zram-packages.yml
+      - modules/184-zram.yml
+      - modules/185-trim-packages.yml
+      - modules/186-trim.yml
+      - modules/187-ananicy-build.yml
+      - modules/188-ananicy-rules.yml
+      - modules/189-ananicy-service.yml
+      - modules/190-appimage-support.yml
+      - modules/191-adw-gtk3.yml
+      - modules/192-adw-gtk3-flatpak.yml
       - modules/997-misc-setup.yml
       - modules/999-cleanup.yml
 
