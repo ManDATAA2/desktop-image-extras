@@ -1,4 +1,4 @@
-"""Processa ficheiros novos ou alterados desde a última passagem bem-sucedida."""
+"""Process new or changed files since the last successful pass."""
 import fcntl
 import os
 import sqlite3
@@ -23,7 +23,7 @@ def signature(info):
 
 
 def needs_compression(path):
-    """Consulta os extents Btrfs; None indica dados ainda não mapeados."""
+    """Query Btrfs extents. None indicates data that is not yet mapped."""
     start = 0
     header = struct.Struct("=QQIIII")
     extent = struct.Struct("=QQQQQIIII")
@@ -38,7 +38,7 @@ def needs_compression(path):
             for index in range(mapped):
                 logical, _, length, _, _, flags, _, _, _ = extent.unpack_from(
                     buffer, header.size + index * extent.size)
-                if flags & (0x2 | 0x4):  # UNKNOWN ou DELALLOC
+                if flags & (0x2 | 0x4):  # UNKNOWN or DELALLOC
                     return None
                 if not flags & (0x8 | 0x200 | 0x800):  # encoded, inline, unwritten
                     return True
@@ -52,7 +52,7 @@ def needs_compression(path):
 def walk_error(error):
     global errors
     errors += 1
-    print(f"Erro ao percorrer: {error}", file=sys.stderr)
+    print(f"Error traversing directory: {error}", file=sys.stderr)
 
 
 for root, dirs, names in os.walk(home, followlinks=False, onerror=walk_error):
@@ -82,7 +82,7 @@ for root, dirs, names in os.walk(home, followlinks=False, onerror=walk_error):
                 continue
             needed = needs_compression(path)
             if needed is None:
-                print(f"Dados ainda não mapeados: {path!s}", file=sys.stderr)
+                print(f"Data not yet mapped: {path!s}", file=sys.stderr)
                 continue
             if not needed:
                 db.execute("INSERT OR REPLACE INTO files VALUES (?, ?)", (key, signature(before)))
@@ -94,12 +94,12 @@ for root, dirs, names in os.walk(home, followlinks=False, onerror=walk_error):
             )
             if result.returncode:
                 errors += 1
-                print(f"Falha: {path!s}", file=sys.stderr)
+                print(f"Failed: {path!s}", file=sys.stderr)
                 continue
             after = path.lstat()
             if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) != (
                     after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns):
-                print(f"Alterado durante a passagem: {path!s}", file=sys.stderr)
+                print(f"Changed during processing: {path!s}", file=sys.stderr)
                 continue
             db.execute("INSERT OR REPLACE INTO files VALUES (?, ?)", (key, signature(after)))
             processed += 1
@@ -107,9 +107,9 @@ for root, dirs, names in os.walk(home, followlinks=False, onerror=walk_error):
                 db.commit()
         except OSError as error:
             errors += 1
-            print(f"Erro em {path!s}: {error}", file=sys.stderr)
+            print(f"Error in {path!s}: {error}", file=sys.stderr)
 
 db.commit()
 db.close()
-print(f"Processados: {processed}; sem alterações: {skipped}; erros: {errors}")
+print(f"Processed: {processed}, unchanged: {skipped}, errors: {errors}")
 sys.exit(1 if errors else 0)
