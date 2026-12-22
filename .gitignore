@@ -2,3 +2,8 @@ Containerfile
 sources/
 downloads/
 plugins/
+
+recipe.amd64-v3.yml
+v3-context/
+work-inventory.tsv
+v3-sources.txt

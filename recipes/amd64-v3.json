@@ -1,0 +1,32 @@
+{
+  "architecture": "x86-64-v3",
+  "lto": true,
+  "jobs": 2,
+  "sources": [
+    "glib2.0",
+    "pixman",
+    "libjpeg-turbo",
+    "zstd",
+    "ffmpeg",
+    "mesa",
+    "gnome-shell",
+    "mutter",
+    "gtk4",
+    "gtk+3.0",
+    "gjs",
+    "libdrm",
+    "vulkan-loader",
+    "wayland",
+    "libinput",
+    "pipewire",
+    "libx11",
+    "libxkbcommon",
+    "libepoxy",
+    "cairo",
+    "pango1.0",
+    "harfbuzz",
+    "freetype",
+    "alsa-lib"
+  ],
+  "profiles": {}
+}

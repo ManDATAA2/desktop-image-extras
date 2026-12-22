@@ -26,14 +26,20 @@ jobs:
         GH_TOKEN: ${{ github.token }}
 
   build:
+    name: build (${{ matrix.variant }})
     strategy:
       fail-fast: false
       matrix:
         include:
           - runner: ubuntu-latest
             arch: amd64
+            variant: amd64
           - runner: ubuntu-24.04-arm
             arch: arm64
+            variant: arm64
+          - runner: ubuntu-latest
+            arch: amd64
+            variant: amd64-v3
     runs-on: ${{ matrix.runner }}
     needs: verify-image
     permissions:
@@ -71,9 +77,33 @@ jobs:
       with:
         recipe: 'recipe.yml'
 
+    - name: Build reference and rebuild v3 packages
+      if: matrix.variant == 'amd64-v3'
+      run: |
+        set -euo pipefail
+        docker buildx build --platform linux/amd64 --load -t local/gnome:amd64-reference -f Containerfile .
+        docker run --rm --platform linux/amd64 --entrypoint dpkg-query local/gnome:amd64-reference -W \
+          '-f=${db:Status-Status}\t${binary:Package}\t${Version}\t${Architecture}\t${source:Package}\t${source:Version}\n' > work-inventory.tsv
+        mkdir -p v3-context/debs
+        python3 scripts/list-amd64-v3-sources.py > v3-sources.txt
+        test -s v3-sources.txt
+        while IFS= read -r source; do
+          echo "Rebuilding $source"
+          docker run --rm --platform linux/amd64 --entrypoint /bin/sh \
+            -e "V3_SOURCE=$source" -v "$PWD:/config:ro" \
+            -v "$PWD/v3-context/debs:/out" local/gnome:amd64-reference \
+            /config/scripts/amd64-v3-prepare.sh
+        done < v3-sources.txt
+        python3 scripts/generate-amd64-v3-recipe.py
+
+    - uses: vanilla-os/vib-gh-action@v1.1.0
+      if: matrix.variant == 'amd64-v3'
+      with:
+        recipe: recipe.amd64-v3.yml
+
     - uses: actions/upload-artifact@v7
       with:
-        name: Containerfile-${{ matrix.arch }}
+        name: Containerfile-${{ matrix.variant }}
         path: Containerfile
 
     - name: Generate image name
@@ -108,8 +138,8 @@ jobs:
         file: Containerfile
         tags: ${{ env.IMAGE_URL }}
         labels: ${{ steps.meta.outputs.labels }}
-        cache-from: type=gha
-        cache-to: type=gha,mode=max
+        cache-from: type=gha,scope=${{ matrix.variant }}
+        cache-to: type=gha,mode=max,scope=${{ matrix.variant }}
         platforms: linux/${{ matrix.arch }}
         provenance: false
         outputs: type=image,push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }},rewrite-timestamp=true
@@ -120,14 +150,13 @@ jobs:
       if: ${{ github.event_name != 'pull_request' }}
       run: |
         mkdir -p ${{ runner.temp }}/digests
-        digest="${{ steps.build.outputs.digest }}"
-        touch "${{ runner.temp }}/digests/${digest#sha256:}"
+        echo "${{ steps.build.outputs.digest }}" > "${{ runner.temp }}/digests/${{ matrix.variant }}"
 
     - name: Upload digest
       uses: actions/upload-artifact@v7
       if: ${{ github.event_name != 'pull_request' }}
       with:
-        name: digests-${{ matrix.arch }}
+        name: digests-${{ matrix.variant }}
         path: ${{ runner.temp }}/digests/*
         if-no-files-found: error
         retention-days: 1
@@ -194,7 +223,20 @@ jobs:
       run: |
         docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
           ${IMAGE_TAG_LEGACY:+-t $IMAGE_TAG_LEGACY} \
-          $(printf '${{ env.IMAGE_URL }}@sha256:%s ' *)
+          "${{ env.IMAGE_URL }}@$(cat amd64)" "${{ env.IMAGE_URL }}@$(cat arm64)"
+
+    - name: Publish architecture tags
+      env:
+        IMAGE: ${{ env.IMAGE_URL }}
+        DIGESTS: ${{ runner.temp }}/digests
+      run: |
+        set -euo pipefail
+        for arch in amd64 arm64 amd64-v3; do
+          ref="$IMAGE@$(cat "$DIGESTS/$arch")"
+          while IFS= read -r tag; do
+            docker buildx imagetools create -t "$IMAGE-$arch:${tag##*:}" "$ref"
+          done < <(jq -r '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+        done
 
     - name: Export digest
       id: export

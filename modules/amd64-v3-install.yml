@@ -1,0 +1,9 @@
+name: amd64-v3-install
+type: shell
+commands:
+  - if command -v lpkg >/dev/null 2>&1; then lpkg --unlock; fi
+  - dpkg -i /var/tmp/v3-debs/*.deb
+  - apt-get check
+  - rm -rf /var/tmp/v3-debs
+  - if [ -d /sysconf ]; then rsync -a /etc/ /sysconf/; fi
+  - if command -v lpkg >/dev/null 2>&1; then lpkg --lock; fi
