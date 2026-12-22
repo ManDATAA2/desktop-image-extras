@@ -30,3 +30,24 @@ gh attestation verify oci://ghcr.io/vanilla-os/gnome:latest --owner Vanilla-OS
 - **AppImage support** uses FUSE 3 with the existing Vanilla OS FUSE 2 compatibility bridge when available, or the FUSE 2 runtime library otherwise.
 - **adw-gtk3** is installed as the default GTK 3 theme. First Setup preserves the theme for light and dark selections. A systemd timer installs the matching light and dark Flatpak theme extensions after boot.
 - **Multi-architecture builds** use separate AMD64 and ARM64 artifacts. The workflow selects a matching base image when available and falls back to `latest` if it supports both architectures.
+
+## AMD64 v3
+
+The `amd64-v3` Actions job publishes a separate `<branch>-amd64-v3`
+or `latest-amd64-v3` tag. It inventories the completed AMD64 image and
+rebuilds only installed binaries from the source allowlist in
+`recipes/amd64-v3.json`. The normal multi-architecture image is unchanged.
+The target CPU must support x86-64-v3.
+
+The recipe controls architecture, LTO, parallelism and source names. The
+builder requires matching Debian source repositories and versions. Packages
+without matching output versions are left unchanged. Large builds can exceed
+hosted runner limits.
+
+PGO and BOLT require package-specific training. Under `profiles`, a source
+may define `pgo_train` as a shell command run in its instrumented source tree.
+It must exercise the instrumented binaries and produce GCC profile data.
+A `bolt_package` shell command receives the output deb as `$1` and must
+modify it in place using a profile collected from the exact linked binary.
+Install any required training or BOLT tools in that hook. No profiles are
+provided by default, so PGO and BOLT are inactive until configured.

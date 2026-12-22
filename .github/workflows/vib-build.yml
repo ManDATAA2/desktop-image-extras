@@ -237,3 +237,69 @@ jobs:
           -d "{\"digest\":\"${IMAGE_DIGEST}\",${PACKAGE_LIST}}" \
           ${{ vars.DIFFER_URL }}/images/gnome/new
           lpkg --lock
+
+  amd64-v3:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: digests-amd64
+          path: ${{ runner.temp }}/amd64-digest
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Inventory the finished image
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          files=( "${{ runner.temp }}"/amd64-digest/* )
+          test "${#files[@]}" = 1
+          image="ghcr.io/${OWNER,,}/gnome@sha256:$(basename "${files[0]}")"
+          echo "BASE_IMAGE=$image" >> "$GITHUB_ENV"
+          docker pull --platform linux/amd64 "$image"
+          docker run --rm --platform linux/amd64 --entrypoint dpkg-query "$image" -W \
+            '-f=${db:Status-Status}\t${binary:Package}\t${Version}\t${Architecture}\t${source:Package}\t${source:Version}\n' > work-inventory.tsv
+      - name: Rebuild selected sources in an isolated container
+        run: |
+          set -euo pipefail
+          mkdir -p v3-context/debs
+          docker run --rm --platform linux/amd64 --entrypoint /bin/sh \
+            -v "$PWD:/config:ro" -v "$PWD/v3-context/debs:/out" "$BASE_IMAGE" \
+            /config/scripts/amd64-v3-prepare.sh
+          test -n "$(find v3-context/debs -name '*.deb' -print -quit)"
+          cp scripts/amd64-v3.Dockerfile v3-context/Dockerfile
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Generate v3 tags
+        id: meta
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          echo "image=ghcr.io/${OWNER,,}/gnome" >> "$GITHUB_OUTPUT"
+      - name: Build and publish v3 image
+        uses: docker/build-push-action@v7
+        with:
+          context: v3-context
+          build-args: BASE_IMAGE=${{ env.BASE_IMAGE }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.image }}:${{ github.ref_type == 'tag' && 'latest' || github.ref_name }}-amd64-v3
+          provenance: false
+      - name: Save inventory and rebuilt package list
+        uses: actions/upload-artifact@v7
+        with:
+          name: amd64-v3-packages
+          path: |
+            work-inventory.tsv
+            v3-context/debs/*.deb
+          retention-days: 1

@@ -1,0 +1,7 @@
+{
+  "architecture": "x86-64-v3",
+  "lto": true,
+  "jobs": 2,
+  "sources": ["glib2.0", "pixman", "libjpeg-turbo", "zstd", "ffmpeg", "mesa"],
+  "profiles": {}
+}
