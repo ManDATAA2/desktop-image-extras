@@ -1,5 +1,5 @@
 [Unit]
-Description=Comprimir ficheiros pessoais com Btrfs ZSTD nível 3
+Description=Compress personal files with Btrfs ZSTD level 3
 
 [Service]
 Type=oneshot
