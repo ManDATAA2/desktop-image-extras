@@ -1,0 +1,5 @@
+name: trim-packages
+type: apt
+sources:
+  - packages:
+    - util-linux

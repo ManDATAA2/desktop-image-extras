@@ -1,0 +1,4 @@
+name: appimage-support
+type: shell
+commands:
+  - apt-get install -y --no-remove libfuse2t64 fuse3

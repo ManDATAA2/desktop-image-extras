@@ -1,0 +1,9 @@
+[Unit]
+Description=Comprimir ficheiros pessoais com Btrfs ZSTD nível 3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/libexec/home-zstd3/home-zstd3.sh
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=infinity

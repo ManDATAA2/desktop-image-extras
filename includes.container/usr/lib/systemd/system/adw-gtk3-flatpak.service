@@ -1,0 +1,15 @@
+[Unit]
+Description=Install adw-gtk3 Flatpak theme extensions
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/adw-gtk3-flatpak/installed
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+StateDirectory=adw-gtk3-flatpak
+ExecStart=/usr/bin/flatpak remote-add --system --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+ExecStart=/usr/bin/flatpak install --system --noninteractive --assumeyes flathub runtime/org.gtk.Gtk3theme.adw-gtk3//3.22 runtime/org.gtk.Gtk3theme.adw-gtk3-dark//3.22
+ExecStartPost=/usr/bin/touch /var/lib/adw-gtk3-flatpak/installed
+Restart=on-failure
+RestartSec=5min

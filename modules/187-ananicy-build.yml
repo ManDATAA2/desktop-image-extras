@@ -1,0 +1,35 @@
+name: ananicy-build
+type: shell
+commands:
+  - mkdir -p /var/tmp/ananicy-image-build
+  - apt-mark showmanual | sort > /var/tmp/ananicy-image-build/manual-before
+  - >-
+    apt-get install -y --no-install-recommends build-essential cmake git ca-certificates pkg-config
+    libsystemd-dev libfmt-dev libspdlog-dev nlohmann-json3-dev dpkg-dev
+  - >-
+    git clone --depth 1 --branch v1.2.0 https://gitlab.com/ananicy-cpp/ananicy-cpp.git /var/tmp/ananicy-image-build/src
+  - >-
+    test "$(git -C /var/tmp/ananicy-image-build/src rev-parse HEAD)" = cf5ac2eb7b9660794f26f274975066f33359c63e
+  - >-
+    cmake -S /var/tmp/ananicy-image-build/src -B /var/tmp/ananicy-image-build/build
+    -DCMAKE_BUILD_TYPE=Release -DVERSION=1.2.0 -DCMAKE_INSTALL_PREFIX=/usr
+    '-DCMAKE_CXX_FLAGS=-include cstring -include cstdint -include unistd.h'
+    -DENABLE_SYSTEMD=ON -DUSE_BPF_PROC_IMPL=OFF -DOPTIMIZE_FOR_NATIVE_MICROARCH=OFF
+    -DUSE_EXTERNAL_JSON=ON -DUSE_EXTERNAL_FMTLIB=ON -DUSE_EXTERNAL_SPDLOG=ON
+  - cmake --build /var/tmp/ananicy-image-build/build --parallel 2
+  - >-
+    env DESTDIR=/var/tmp/ananicy-image-build/pkg cmake --install /var/tmp/ananicy-image-build/build --component Runtime
+  - mkdir -p /var/tmp/ananicy-image-build/pkg/DEBIAN /var/tmp/ananicy-image-build/debian /var/tmp/ananicy-image-build/pkg/usr/share/doc/ananicy-cpp
+  - cp /var/tmp/ananicy-image-build/src/LICENSE /var/tmp/ananicy-image-build/pkg/usr/share/doc/ananicy-cpp/copyright
+  - >-
+    printf 'Source: ananicy-cpp\n\nPackage: ananicy-cpp\nArchitecture: any\nDescription: Automatic process priority manager\n'
+    > /var/tmp/ananicy-image-build/debian/control
+  - >-
+    (cd /var/tmp/ananicy-image-build && dpkg-shlibdeps -O -e"$PWD/pkg/usr/bin/ananicy-cpp" > shlibs)
+  - >-
+    depends=$(sed -n 's/^shlibs:Depends=//p' /var/tmp/ananicy-image-build/shlibs) &&
+    test -n "$depends" &&
+    printf 'Package: ananicy-cpp\nVersion: 1.2.0-1\nArchitecture: %s\nMaintainer: Vanilla OS Contributors <noreply@vanillaos.org>\nDepends: %s\nDescription: Automatic process priority manager\n'
+    "$(dpkg --print-architecture)" "$depends" > /var/tmp/ananicy-image-build/pkg/DEBIAN/control
+  - dpkg-deb --build --root-owner-group /var/tmp/ananicy-image-build/pkg /var/tmp/ananicy-image-build/ananicy-cpp.deb
+  - apt-get install -y /var/tmp/ananicy-image-build/ananicy-cpp.deb

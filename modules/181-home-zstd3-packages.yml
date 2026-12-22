@@ -1,0 +1,8 @@
+name: home-zstd3-packages
+type: apt
+sources:
+  - packages:
+    - bash
+    - python3
+    - btrfs-progs
+    - util-linux

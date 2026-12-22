@@ -1,0 +1,10 @@
+[Unit]
+Description=Verificação semanal de ficheiros pessoais para ZSTD
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+Unit=home-zstd3.service
+
+[Install]
+WantedBy=timers.target
