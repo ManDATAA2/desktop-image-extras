@@ -1,5 +1,5 @@
 [Unit]
-Description=Verificação semanal de ficheiros pessoais para ZSTD
+Description=Weekly check of personal files for ZSTD compression
 
 [Timer]
 OnCalendar=weekly
