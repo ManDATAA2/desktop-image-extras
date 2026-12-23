@@ -1,0 +1,5 @@
+name: libs-extra
+type: apt
+sources:
+  - packages:
+    - systemd-resolved

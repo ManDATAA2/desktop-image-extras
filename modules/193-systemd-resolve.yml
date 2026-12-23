@@ -1,0 +1,8 @@
+name: systemd-resolve
+type: shell
+commands:
+  - mkdir -p /etc/systemd/resolved.conf.d /etc/NetworkManager/conf.d /etc/systemd/system/multi-user.target.wants
+  - printf '%s\n' '[Resolve]' 'DNSStubListener=yes' 'Cache=yes' 'LLMNR=no' 'MulticastDNS=resolve' > /etc/systemd/resolved.conf.d/99-desktop.conf
+  - printf '[main]\ndns=systemd-resolved\n' > /etc/NetworkManager/conf.d/99-resolved.conf
+  - ln -sf /usr/lib/systemd/system/systemd-resolved.service /etc/systemd/system/multi-user.target.wants/systemd-resolved.service
+  - ln -sfn /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
